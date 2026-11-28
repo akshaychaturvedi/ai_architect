@@ -1,0 +1,18 @@
+model_list:
+  - model_name: llama3
+    litellm_params:
+      model: ollama/llama3:latest
+      api_base: http://localhost:11434
+
+  - model_name: coder
+    litellm_params:
+      model: ollama/qwen2.5-coder:7b
+      api_base: http://localhost:11434
+
+  - model_name: qwen-small
+    litellm_params:
+      model: ollama/qwen3.5:4b
+      api_base: http://localhost:11434
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

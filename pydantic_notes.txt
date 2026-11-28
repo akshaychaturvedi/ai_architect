@@ -1,0 +1,22 @@
+BaseModel, technical
+
+BaseModel is the core class in Pydantic. Any class that inherits from it becomes a model: a class whose fields are declared with type hints and automatically validated.
+
+python
+from pydantic import BaseModel
+
+class User(BaseModel):      # inherits from BaseModel
+    id: int
+    name: str
+    active: bool = True     # default value
+
+What you get from it
+Method	What it does
+User(id=1, name="Asha")	Create and validate an instance
+User.model_validate(dict)	Build from a dictionary
+User.model_validate_json(str)	Build from a JSON string
+user.model_dump()	Convert to a dict
+user.model_dump_json()	Convert to a JSON string
+User.model_json_schema()	Generate a JSON Schema describing the model
+user.model_copy(update={...})	Make a modified copy
+User.model_fields	Inspect the declared fields
