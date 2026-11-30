@@ -21,11 +21,15 @@ query_embedding = query_embedding_response['data'][0]['embedding']
 
 document_embedding_response = embedding(
     model = "ollama/nomic-embed-text",
-    input = docs
+    input = docs_prefix
 )
 
-document_embedding = document_embedding_response['data'][0]['embedding']
+document_embedding = document_embedding_response['data']
 
-score = np.dot(document_embedding,query_embedding)
-print(score)
+for i in range(0,len(document_embedding)):
+    a = document_embedding[i]['embedding']
+    b = query_embedding
+    score = np.dot(a,b)/(np.linalg.norm(a) * np.linalg.norm(b))
+    print('Similarity score: ',score)
+
 
