@@ -18,36 +18,41 @@ class GroundedAnswer(BaseModel):
     )
 
 
+class JudgeEvaluation(BaseModel):
+    faithfulness_score: int = Field(
+        description="1 = completely hallucinated/unsupported by context; 5 = 100% of claims are directly supported by the retrieved context."
+    )
+    relevance_score: int = Field(
+        ge=1,
+        le=5,
+        description="1 = fails to answer the user question; 5 = directly and completely answers the user question.",
+    )
+    unsupported_claims: list[str] = Field(
+        description="List any specific claims in the answer that are NOT found in the retrieved context. Empty list if none."
+    )
+    reasoning: str = Field(description="One-sentence justification for the scores.")
+
+
 class RAGPipeline:
     def __init__(self, filepath):
         self._chunks = Chunker(filepath).chunk_content()
         self._config = SearchConfig()
         self._searcher = HybridSearcher(chunks=self._chunks, config=self._config)
+        self._searcher.index()
 
     def _ranked_chunks(self, query) -> list[DataChunk]:
 
-        self._searcher.index()
         ranked_search = self._searcher.search(query=query)
-        top_k_chunk_ids = [row[0] for row in ranked_search]
+        chunks_by_id = {chunk.chunk_id: chunk for chunk in self._chunks}
+        return [chunks_by_id[row[0]] for row in ranked_search]
 
-        top_k_chunks = [
-            chunk for chunk in self._chunks if chunk.chunk_id in top_k_chunk_ids
-        ]
+    def generate_grounded_answer(self, query: str, chunk_text):
 
-        self._searcher._store.close_qdrant_db()
+        context = f"Question {query} | {chunk_text}"
 
-        return top_k_chunks
-
-    def generate_grounded_answer(self, query: str):
-        top_k_chunks = self._ranked_chunks(query)
-        
-        chunk_text = [ f'Source - {chunk.source} | Section - {chunk.section_title} | Text - {chunk.text}' for chunk in top_k_chunks]
-        
-        context = f'Question {query} | {chunk_text}'
-        
         start_time = time.perf_counter()
         logger.info(f"..........Start time - {start_time}..........")
-        
+
         response = completion(
             model=self._config.completion_model,
             messages=[
@@ -63,14 +68,78 @@ class RAGPipeline:
         )
         latency = time.perf_counter() - start_time
         logger.info(f"..........Latency: {latency:.3f}s..........")
-        
+
         prompt_tokens = response.usage.prompt_tokens
         completion_tokens = response.usage.completion_tokens
         total_tokens = response.usage.total_tokens
-        
-        logger.info(f"Tokens: {prompt_tokens} prompt + {completion_tokens} completion = {total_tokens} total")
 
-        return response.choices[0].message.content
+        logger.info(
+            f"Tokens: {prompt_tokens} prompt + {completion_tokens} completion = {total_tokens} total"
+        )
+
+        parsed_response = GroundedAnswer.model_validate_json(
+            response.choices[0].message.content
+        )
+        return parsed_response
+
+    def run_pipeline(self, queries: list) -> list:
+        results = []
+        for i, query in enumerate(queries):
+            top_k_chunks = self._ranked_chunks(query)
+
+            chunk_text = "\n\n".join(
+                [
+                    f"Source - {chunk.source} | Section - {chunk.section_title} | Text - {chunk.text}"
+                    for chunk in top_k_chunks
+                ]
+            )
+            grounded_answer = pipeline.generate_grounded_answer(
+                query=query, chunk_text=chunk_text
+            )
+            eval = self.evaluate_with_ll_judge(
+                query=query, grounded_answer=grounded_answer, chunk_text=chunk_text
+            )
+
+            results.append({"answer": grounded_answer, "eval": eval})
+        return results
+
+    def evaluate_with_ll_judge(self, query, grounded_answer, chunk_text):
+
+        context = f"Query - {query} | Retrieved context - {chunk_text} | Grounded Answer - {grounded_answer} "
+        start_time = time.perf_counter()
+        logger.info(f"..........Start time - {start_time}..........")
+
+        response = completion(
+            model=self._config.completion_model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You will work as a judge of the quality of the grounded answer. Determine faithfulness and relevance scores based on the correlation to the context. Give justification for the scores.",
+                },
+                {"role": "user", "content": context},
+            ],
+            api_base=self._config.embed_api_base,
+            response_format=JudgeEvaluation,
+            temperature=0.0,
+        )
+        latency = time.perf_counter() - start_time
+        logger.info(f"..........Latency: {latency:.3f}s..........")
+
+        prompt_tokens = response.usage.prompt_tokens
+        completion_tokens = response.usage.completion_tokens
+        total_tokens = response.usage.total_tokens
+
+        logger.info(
+            f"Tokens: {prompt_tokens} prompt + {completion_tokens} completion = {total_tokens} total"
+        )
+
+        return JudgeEvaluation.model_validate_json(response.choices[0].message.content)
+
+    def __enter__(self) -> "RAGPipeline":
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self._searcher._store.close_qdrant_db()
 
 
 queries = [
@@ -84,6 +153,9 @@ queries = [
 if __name__ == "__main__":
     logger.info("..........Processing started..........")
 
-    pipeline = RAGPipeline(filepath="./sap_btp_rag_guide.md")
-    print(pipeline.generate_grounded_answer(query=queries[3]))
+    # pipeline = RAGPipeline(filepath="./sap_btp_rag_guide.md")
+    # pipeline.run_pipeline(queries=queries)
 
+    # Using context manager
+    with RAGPipeline(filepath="./sap_btp_rag_guide.md") as pipeline:
+        print(pipeline.run_pipeline(queries=queries))

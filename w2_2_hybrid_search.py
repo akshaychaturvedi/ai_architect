@@ -22,7 +22,7 @@ class SearchConfig:
     embed_api_base: str = "http://localhost:11434"
     embed_batch_size: int = 768  # avoid sending hundreds of chunks in one request
     rrf_k: int = 60  # standard RRF damping constant
-    completion_model = "ollama/llama3:latest"
+    completion_model : str = "ollama/llama3:latest"
 
 
 class QdrantStore:
@@ -86,7 +86,7 @@ class QdrantStore:
         )
 
         if result.points:
-            logger.info("..........Searching results found..........")
+            logger.info("..........Search vectors results found..........")
             return [point.id for point in result.points]
         else:
             logger.warning("..........Failed to get search results..........")

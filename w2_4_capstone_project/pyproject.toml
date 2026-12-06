@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "RAGPipeline"
+version = "0.1.0"
+
+[tool.setuptools.packages.find]
+include = ["config*", "f01_ingestion*", "f02_chunker*", "f03_embedding*", "f04_search*"]

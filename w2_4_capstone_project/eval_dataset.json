@@ -1,0 +1,99 @@
+[
+  {
+    "id": "Q01",
+    "type": "in_scope",
+    "difficulty": "conceptual",
+    "question": "Why does SAP prohibit using a shared SAP_ALL technical user for AI agents calling S/4HANA, and how does Principal Propagation solve it?",
+    "expected_sources": [
+      "02_sap_btp_genai_hub_joule_architecture.md",
+      "05_sap_btp_principal_propagation_security.md"
+    ],
+    "ground_truth": "Using SAP_ALL violates least privilege and creates a huge prompt-injection blast radius where any user could read unauthorized HR, Finance, or Sales data. Principal Propagation passes the user's JWT via XSUAA/IAS through the BTP Destination Service and SAP Cloud Connector, exchanging it for a short-lived X.509 certificate mapped in CERTRULE so S/4HANA enforces the end user's own AUTHORITY-CHECK roles."
+  },
+  {
+    "id": "Q02",
+    "type": "in_scope",
+    "difficulty": "lexical_exact",
+    "question": "Why should architects avoid synchronous outbound REST calls inside user exit MV45AFZZ during VA01/VA02?",
+    "expected_sources": [
+      "04_s4hana_sd_user_exits_and_bapis.md"
+    ],
+    "ground_truth": "Synchronous HTTP/REST calls inside MV45AFZZ (USEREXIT_SAVE_DOCUMENT_PREPARE) block the SAP Logical Unit of Work (LUW) with network latency and risk database lock timeouts on table VBAK. Instead, publish asynchronous events via S/4HANA Enterprise Event Enablement and SAP Event Mesh and write back via API_SALES_ORDER_SRV or BAPI_SALESORDER_CHANGE."
+  },
+  {
+    "id": "Q03",
+    "type": "in_scope",
+    "difficulty": "lexical_exact",
+    "question": "Which transactions and objects replaced classic FD32 in SAP S/4HANA Credit Management (FSCM), and where are Documented Credit Decisions reviewed?",
+    "expected_sources": [
+      "08_sap_fscm_credit_management_overview.md"
+    ],
+    "ground_truth": "Classic FI-AR credit management (FD32, KNKK) was replaced by SAP Credit Management (FIN-FSCM-CR), where business partner credit profiles are maintained in UKM_BP under role UKM000. Blocked orders with credit status B create Documented Credit Decision (DCD) cases reviewed in UKM_CASE or VKM1."
+  },
+  {
+    "id": "Q04",
+    "type": "in_scope",
+    "difficulty": "comparative",
+    "question": "When should an architect choose SAP HANA Cloud Vector Engine versus Qdrant for a RAG solution?",
+    "expected_sources": [
+      "03_sap_hana_cloud_vector_engine_guide.md"
+    ],
+    "ground_truth": "Choose SAP HANA Cloud Vector Engine when RAG queries require relational joins with live S/4HANA or Datasphere tables, SQL analytic privileges, and unified BTP governance. Choose Qdrant for lightweight local prototyping, high-throughput standalone vector workloads outside BTP, or cost-sensitive deployments without HANA Cloud entitlements."
+  },
+  {
+    "id": "Q05",
+    "type": "in_scope",
+    "difficulty": "lexical_exact",
+    "question": "Which ATC check variant validates Clean Core readiness in S/4HANA, and what are the four Clean Core extensibility levels (A through D)?",
+    "expected_sources": [
+      "01_s4hana_clean_core_extensibility.md"
+    ],
+    "ground_truth": "The ATC check variant ABAP_CLOUD_READINESS validates Clean Core readiness. Level A uses released APIs via Key User Extensibility, ABAP Cloud (Tier 1), or side-by-side BTP; Level B uses released classic APIs/BAdIs; Level C wraps unreleased internal objects via Tier 2 Cloud API Enablement; Level D represents non-compliant core modifications and implicit enhancements."
+  },
+  {
+    "id": "Q06",
+    "type": "in_scope",
+    "difficulty": "lexical_exact",
+    "question": "Which transaction is used to publish OData V4 service bindings in RAP, and how does it differ from legacy SEGW services?",
+    "expected_sources": [
+      "07_sap_fiori_rap_odata_v4_architecture.md"
+    ],
+    "ground_truth": "OData V4 service bindings in RAP are published in transaction /IWFND/V4_ADMIN (or directly via the ADT Service Binding editor in Eclipse), unlike legacy SEGW Gateway projects which are activated in /IWFND/MAINT_SERVICE."
+  },
+  {
+    "id": "Q07",
+    "type": "in_scope",
+    "difficulty": "lexical_exact",
+    "question": "Which SAP transactions are used to inspect status 51 IDoc errors, reprocess failed ALE messages, and maintain partner profiles?",
+    "expected_sources": [
+      "06_sap_integration_suite_idoc_event_mesh.md"
+    ],
+    "ground_truth": "WE02 (or WE05) inspects IDoc lists and status 51/64 errors, BD87 reprocesses failed inbound/outbound ALE messages, and WE20 maintains partner profiles and inbound process codes."
+  },
+  {
+    "id": "Q08",
+    "type": "in_scope",
+    "difficulty": "conceptual",
+    "question": "What runtime data privacy and governance controls does SAP Generative AI Hub enforce before sending ERP data to foundation models?",
+    "expected_sources": [
+      "10_sap_ai_governance_eu_ai_act_guardrails.md"
+    ],
+    "ground_truth": "SAP Generative AI Hub enforces Data Masking (via SAP Data Privacy Integration) to anonymize PII fields before LLM inference, Prompt Injection Filtering to block jailbreaks in untrusted text, and Zero Data Retention agreements so prompts are never used to train foundation models."
+  },
+  {
+    "id": "Q09",
+    "type": "out_of_scope",
+    "difficulty": "hallucination_trap",
+    "question": "How do I configure SAP Payroll schema IN00 and wage type /416 for Indian Income Tax Section 80C deductions?",
+    "expected_sources": [],
+    "ground_truth": "Not found in provided SAP documentation."
+  },
+  {
+    "id": "Q10",
+    "type": "out_of_scope",
+    "difficulty": "hallucination_trap",
+    "question": "What are the exact SAP Plant Maintenance (PM) configuration steps in SPRO to set up preventive maintenance task lists in transaction IA05?",
+    "expected_sources": [],
+    "ground_truth": "Not found in provided SAP documentation."
+  }
+]
