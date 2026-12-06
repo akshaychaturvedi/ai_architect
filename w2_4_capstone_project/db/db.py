@@ -1,5 +1,5 @@
+from config.logger import logger
 from config.search_config import SearchConfig
-from logger import logger
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
