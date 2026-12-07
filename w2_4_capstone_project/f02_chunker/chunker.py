@@ -9,6 +9,7 @@ from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
 )
 from schema import ChunkMetadata, DataChunk
+from db.sql_db import SQLStore
 
 
 class Chunker:
@@ -17,6 +18,7 @@ class Chunker:
         self._max_chunk_length = config.max_chunk_length
         self._chunk_overlap = config.chunk_overlap
         self._step = self._max_chunk_length - self._chunk_overlap
+        self._db = SQLStore()
 
     def _read_file_content(self, file_path: Path) -> str:
 
@@ -49,6 +51,27 @@ class Chunker:
 
         return text_splitter.split_documents(md_header_splits)
 
+    def _upsert_chunks_to_db(self, chunks: list[DataChunk]):
+        logger.info("Establishing connection to DB %s", self._db._config.sql_db_name)
+        self._db.connect_sql_db()
+
+        self._db.create_tables()
+
+        for chunk in chunks:
+            try:
+                self._db.upsert_chunk(
+                    chunk_id=chunk.chunk_id,
+                    chunk_hash=chunk.chunk_hash,
+                    source=chunk.metadata.source,
+                    chunk_index=chunk.metadata.chunk_index,
+                    section_title=chunk.metadata.section_title,
+                    file_format=chunk.metadata.file_format,
+                )
+                logger.info("Updated chunk %s in the database", chunk.chunk_id)
+            except Exception as exc:
+                logger.error(
+                    "Failed to upsert chunk %s with error: %s", chunk.chunk_id, exc
+                )
 
     def generate_file_chunks(self):
         for file_path in self._folder_path.iterdir():
@@ -68,6 +91,9 @@ class Chunker:
                 chunk = DataChunk(text=split.page_content, metadata=metadata)
                 chunks.append(chunk)
 
+        if chunks:
+            self._upsert_chunks_to_db(chunks=chunks)
+        
         return chunks
 
 

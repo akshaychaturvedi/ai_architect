@@ -9,7 +9,7 @@ class EmbeddingClient:
 
     def embed_documents(self, chunks):
         """Embed document chunks and return vectors"""
-        logger.info("Embedding document chunks")
+        logger.info('Embedding document chunks using model: %s', self._config.embed_model)
         texts_to_embed = [
             f"search_document: Section {chunk.section_title.strip()} | {chunk.text.strip()}"
             for chunk in chunks
@@ -21,7 +21,7 @@ class EmbeddingClient:
         )
 
     def embed_query(self, query):
-        logger.info("Embedding query : %s", query)
+        logger.info("Embedding query : %s using model: %s", query, self._config.embed_model)
         query_prefix = f"search_query: {query}"
         return embedding(
             model=self._config.embed_model,

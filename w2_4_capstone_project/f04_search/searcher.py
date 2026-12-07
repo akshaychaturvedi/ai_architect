@@ -7,19 +7,20 @@ from f03_embedding.retriever import BM25Retriever
 
 
 class HybridSearcher:
-    def __init__(self, chunks, config: SearchConfig):
+    def __init__(self, chunks, config: SearchConfig, mode: str = 'Hybrid' | 'Vector'):
         self._config = config
         self._chunks = chunks
+        self._mode = mode
         self._store = QdrantStore(config=self._config)
         self._embedder = EmbeddingClient(config=self._config)
         self._bm25 = BM25Retriever(self._chunks)
 
     @classmethod
     def from_markdown(
-        cls, filepath: str, config: SearchConfig | None = None
+        cls, folder_path: str, config: SearchConfig | None = None
     ) -> "HybridSearcher":
         """Convenience constructor: chunk a markdown file, then build the searcher."""
-        return cls(Chunker(filepath).chunk_content(), config)
+        return cls(Chunker(folder_path).chunk_content(), config)
 
     def index(self):
         if self._store.count() == len(self._chunks):
@@ -27,7 +28,7 @@ class HybridSearcher:
                 "Collection already indexed, skipping indexing"
             )
             return
-        logger.info("Embedding query and updating vector DB")
+        logger.info('Indexing %d chunks into Qdrant collection: %s', len(self._chunks), self._config.collection_name)
         vectors = self._embedder.embed_documents(chunks=self._chunks)
         self._store.upsert_chunks(chunks=self._chunks, vectors=vectors)
 
@@ -35,11 +36,12 @@ class HybridSearcher:
         vector_hits = self._store.search(
             query=self._embedder.embed_query(query=query), limit=len(self._chunks)
         )
-
-        bm25_hits = self._bm25.search(query=query)
-
-        result = reciprocal_rank_fusion(vector_hits, bm25_hits)
-        return result[:top_k]
+        if self._mode == 'Hybrid':
+            bm25_hits = self._bm25.search(query=query)
+            result = reciprocal_rank_fusion(vector_hits, bm25_hits)
+            return result[:top_k]
+        else:
+            return vector_hits[:top_k]
 
     def close(self) -> None:
         self._store.close_qdrant_db()
