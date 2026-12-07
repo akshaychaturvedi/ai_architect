@@ -56,7 +56,7 @@ class QdrantStore:
         ).count
 
     def search(self, query, limit):
-        logger.info("Searching vector DB for the query")
+        logger.info("Searching vector DB for the query : %s", query)
         result = self._client.query_points(
             collection_name=self._config.collection_name,
             query=query,
@@ -73,7 +73,7 @@ class QdrantStore:
 
     def close_qdrant_db(self):
         logger.info(
-            f"Closing Qdrant DB for the collection {self._config.collection_name}"
+            f"Closing Qdrant DB for the collection : {self._config.collection_name}"
         )
         self._client.close()
     

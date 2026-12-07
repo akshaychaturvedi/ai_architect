@@ -24,7 +24,6 @@ class SQLStore:
         self._db.create_tables([ChunkState])
 
     # --- Read Operations ---
-
     def get_chunk(self, chunk_id: str) -> ChunkState | None:
         """Fetch a single chunk record by its primary key."""
         return ChunkState.get_or_none(ChunkState.chunk_id == chunk_id)
@@ -49,7 +48,6 @@ class SQLStore:
             )
         )
     # --- Write & Upsert Operations ---
-
     def upsert_chunk(
         self,
         chunk_id: str,
@@ -106,7 +104,6 @@ class SQLStore:
             ChunkState.replace_many(rows).execute()
 
     # --- Cleanup Operations ---
-
     def delete_stale_chunks(self, source: str, active_chunk_ids: list[str]) -> int:
         """Remove chunks for a source file that no longer exist after re-chunking."""
         query = ChunkState.delete().where(ChunkState.source == source)
