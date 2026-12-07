@@ -1,7 +1,7 @@
 from config.logger import logger
 from config.search_config import SearchConfig
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import PointStruct, VectorParams
 
 
 class QdrantStore:
@@ -76,3 +76,4 @@ class QdrantStore:
             f"Closing Qdrant DB for the collection {self._config.collection_name}"
         )
         self._client.close()
+    

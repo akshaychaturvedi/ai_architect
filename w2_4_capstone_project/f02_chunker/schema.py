@@ -24,7 +24,13 @@ class DataChunk(BaseModel):
     @computed_field
     @property
     def chunk_id(self) -> str:
-        key = f"{self.metadata.source} | {self.metadata.chunk_index} | {self.metadata.section_title} | {self.text}".encode()
+        key = f"{self.metadata.source} | {self.metadata.chunk_index} | {self.metadata.section_title}".encode()
+        return hashlib.sha256(key).hexdigest()
+    
+    @computed_field
+    @property
+    def chunk_hash(self) -> str:
+        key = f"{self.text} | {self.metadata.model_dump(mode='json')}".encode()
         return hashlib.sha256(key).hexdigest()
 
     @computed_field

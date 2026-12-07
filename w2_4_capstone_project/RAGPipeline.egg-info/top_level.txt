@@ -1,4 +1,5 @@
 config
+db
 f01_ingestion
 f02_chunker
 f03_embedding
