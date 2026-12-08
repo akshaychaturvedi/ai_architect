@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 
-from config_data import DBConfig
 from peewee import SqliteDatabase
-from sql_schema import ChunkState
+
+from db.config_data import DBConfig
+from db.sql_schema import ChunkState
 
 
 class SQLStore:

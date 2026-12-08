@@ -1,15 +1,16 @@
-from litellm import completion
-from logger import logger
-from pydantic import BaseModel, Field
-from f02_chunker.chunker import Chunker, DataChunk
-from config.chunk_config import ChunkingConfig
-from f04_search.searcher import HybridSearcher, SearchConfig
 import time
+
+from config.chunk_config import ChunkingConfig
+from config.logger import logger
+from f02_chunker.chunker import Chunker, DataChunk
+from f04_search.searcher import HybridSearcher, SearchConfig
+from litellm import completion
+from pydantic import BaseModel, Field
 
 
 class GroundedAnswer(BaseModel):
     answer: str = Field(
-        description="Clear, concise answer derived strictly from the provided CONTEXT. If unanswerable, state 'Not found in provided SAP documentation.'"
+        description="Clear, concise answer derived strictly from the provided CONTEXT. If unanswerable, state 'Not found in provided SAP documentation. Do not deviate from the instructions.'"
     )
     citations: list[str] = Field(
         description="Exact sources used, e.g., ['sap_btp_rag_guide.md | Section 3']"
@@ -21,6 +22,8 @@ class GroundedAnswer(BaseModel):
 
 class JudgeEvaluation(BaseModel):
     faithfulness_score: int = Field(
+        ge=1,
+        le=5,
         description="1 = completely hallucinated/unsupported by context; 5 = 100% of claims are directly supported by the retrieved context."
     )
     relevance_score: int = Field(
@@ -35,19 +38,26 @@ class JudgeEvaluation(BaseModel):
 
 
 class RAGPipeline:
-    def __init__(self, folder_path: str, mode: str = 'Hybrid'):
+    def __init__(self, folder_path: str, mode: str = "Hybrid"):
         self._chunks = Chunker(
             folder_path=folder_path, config=ChunkingConfig()
         ).generate_file_chunks()
         self._config = SearchConfig()
-        self._searcher = HybridSearcher(chunks=self._chunks, config=self._config, mode=mode)
+        self._searcher = HybridSearcher(
+            chunks=self._chunks, config=self._config, mode=mode
+        )
         self._searcher.index()
 
     def _ranked_chunks(self, query) -> list[DataChunk]:
 
         ranked_search = self._searcher.search(query=query)
         chunks_by_id = {chunk.chunk_id: chunk for chunk in self._chunks}
-        return [chunks_by_id[row[0]] for row in ranked_search]
+        
+        return [
+            chunks_by_id[point_id]
+            for point_id, score in ranked_search
+            if point_id in chunks_by_id
+        ]
 
     def generate_grounded_answer(self, query: str, chunk_text):
 
@@ -92,7 +102,7 @@ class RAGPipeline:
 
             chunk_text = "\n\n".join(
                 [
-                    f"Source - {chunk.source} | Section - {chunk.section_title} | Text - {chunk.text}"
+                    f"Source - {chunk.metadata.source} | Section - {chunk.metadata.section_title} | Text - {chunk.text}"
                     for chunk in top_k_chunks
                 ]
             )
@@ -146,10 +156,10 @@ class RAGPipeline:
 
 
 queries = [
-    "How should an AI agent authenticate to S/4HANA instead of using SAP_ALL?",
-    "When should I use SAP HANA Cloud Vector Engine instead of Qdrant?",
-    "Why shouldn't we make synchronous REST calls inside MV45AFZZ?",
-    "How do I configure SAP Payroll schema IN00 for Indian income tax?",
+    
+    "Which ATC check variant validates Clean Core readiness in S/4HANA, and what are the four Clean Core extensibility levels (A through D)?",
+    
+    "What are the exact SAP Plant Maintenance (PM) configuration steps in SPRO to set up preventive maintenance task lists in transaction IA05?",
 ]
 
 
@@ -160,5 +170,5 @@ if __name__ == "__main__":
     # pipeline.run_pipeline(queries=queries)
 
     # Using context manager
-    with RAGPipeline(filepath="./sap_btp_rag_guide.md") as pipeline:
+    with RAGPipeline(folder_path="./sap_docs") as pipeline:
         print(pipeline.run_pipeline(queries=queries))

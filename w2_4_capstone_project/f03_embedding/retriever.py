@@ -9,7 +9,7 @@ class BM25Retriever:
         self._chunk_ids = [chunk.chunk_id for chunk in chunks]
         self._index = BM25Okapi(
             [
-                self._tokenize(f"{chunk.section_title} {chunk.text}".lower())
+                self._tokenize(f"{chunk.metadata.section_title} {chunk.text}".lower())
                 for chunk in self._chunks
             ]
         )

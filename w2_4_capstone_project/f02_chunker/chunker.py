@@ -3,13 +3,14 @@ from pathlib import Path
 from config.chunk_config import ChunkingConfig
 from config.exceptions import EmptyFolderError, FileReadError, IngestionPipelineError
 from config.logger import logger
+from db.sql_db import SQLStore
 from f01_ingestion.ingestion import FolderIngestion
 from langchain_text_splitters import (
     MarkdownHeaderTextSplitter,
     RecursiveCharacterTextSplitter,
 )
-from schema import ChunkMetadata, DataChunk
-from db.sql_db import SQLStore
+
+from f02_chunker.schema import ChunkMetadata, DataChunk
 
 
 class Chunker:
@@ -73,13 +74,15 @@ class Chunker:
                     "Failed to upsert chunk %s with error: %s", chunk.chunk_id, exc
                 )
 
+        logger.info("Number of chunks : %s", len(chunks))
+
     def generate_file_chunks(self):
+        chunks = []
         for file_path in self._folder_path.iterdir():
             file_content = self._read_file_content(file_path=file_path)
 
             text_splits = self._split_document_text(file_content=file_content)
 
-            chunks = []
             for idx, split in enumerate(text_splits):
                 metadata = ChunkMetadata(
                     source=str(file_path.name),
@@ -93,12 +96,11 @@ class Chunker:
 
         if chunks:
             self._upsert_chunks_to_db(chunks=chunks)
-        
+
         return chunks
 
 
 if __name__ == "__main__":
-
     BASE_DIR = Path(__file__).resolve().parent.parent
     folder_path = BASE_DIR / "sap_docs"
 

@@ -1,13 +1,14 @@
 from config.logger import logger
 from config.search_config import SearchConfig
 from db.db import QdrantStore
+import uuid
 from f02_chunker.chunker import Chunker
 from f03_embedding.embedder import EmbeddingClient
 from f03_embedding.retriever import BM25Retriever
 
 
 class HybridSearcher:
-    def __init__(self, chunks, config: SearchConfig, mode: str = 'Hybrid' | 'Vector'):
+    def __init__(self, chunks, config: SearchConfig, mode: str = 'Hybrid'):
         self._config = config
         self._chunks = chunks
         self._mode = mode
@@ -30,9 +31,13 @@ class HybridSearcher:
             return
         logger.info('Indexing %d chunks into Qdrant collection: %s', len(self._chunks), self._config.collection_name)
         vectors = self._embedder.embed_documents(chunks=self._chunks)
-        self._store.upsert_chunks(chunks=self._chunks, vectors=vectors)
-
+        try:
+            self._store.upsert_chunks(chunks=self._chunks, vectors=vectors)
+        except Exception as e:
+            logger.info('Error while inserting chunks into vector DB - %s', e)
+        
     def search(self, query: str, top_k: int = 3):
+        print(query)
         vector_hits = self._store.search(
             query=self._embedder.embed_query(query=query), limit=len(self._chunks)
         )
