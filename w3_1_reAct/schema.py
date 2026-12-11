@@ -3,12 +3,22 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, computed_field
 
+from decimal import Decimal
+from enum import StrEnum
+
+
+class OrderStatus(StrEnum):
+    PENDING = "pending"
+    BLOCKED = "blocked"
+    RELEASED = "released"
+    CANCELLED = "cancelled"
+
 
 class OrderItem(BaseModel):
     product_id: UUID = Field(description="Unique identifier of the product")
     product_name: str = Field(description="Name of the product")
     quantity: int = Field(gt=0, description="Quantity ordered")
-    unit_price: float = Field(ge=0, description="Price per unit")
+    unit_price: Decimal = Field(ge=0, decimal_places=2)
 
 
 class Order(BaseModel):
@@ -16,10 +26,10 @@ class Order(BaseModel):
         default_factory=uuid4, description="Unique identifier of the order"
     )
     order_date: datetime = Field(
-        default_factory=datetime.now(UTC),
+        default_factory=lambda: datetime.now(UTC),
         description="Date and time when the order was created",
     )
-    status: str = Field(description="Status of the order")
+    status: OrderStatus = Field(description="Status of the order")
     items: list[OrderItem] = Field(
         default_factory=list, description="Items within the order"
     )
@@ -31,9 +41,31 @@ class Customer(BaseModel):
     )
     first_name: str = Field(description="First name of the customer")
     last_name: str = Field(description="Last name of the customer")
-    country: str = Field(default=None, description="Country the customer is from")
+    country: str = Field(description="Country the customer is from")
     email: str = Field(default=None, description="Email address of the customer")
+    total_credit_limit: Decimal = Field(default=Decimal("0"), ge=0, decimal_places=2)
+
     orders: list[Order] = Field(
         default_factory=list, description="Orders created by the customer"
     )
-    created_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    @computed_field
+    @property
+    def current_credit_limit(self) -> Decimal:
+        used = sum(
+            (
+                item.quantity * item.unit_price
+                for order in self.orders
+                if order.status != OrderStatus.CANCELLED
+                for item in order.items
+            ),
+            Decimal("0"),
+        )
+        return self.total_credit_limit - used
+
+
+class CreditSummary(BaseModel):
+    customer_id: UUID
+    total_credit_limit: Decimal
+    available_credit: Decimal
