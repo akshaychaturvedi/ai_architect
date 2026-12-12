@@ -4,10 +4,11 @@ from contextlib import contextmanager
 from uuid import UUID
 
 import peewee as pw
-from playhouse.shortcuts import model_to_dict
-
 from db_schema import TABLES, CustomerTable, OrderItemTable, OrderTable
+from playhouse.shortcuts import model_to_dict
 from schema import Customer, CustomerCreate, Order, OrderCreate, OrderStatus
+
+from decimal import Decimal
 
 
 class NotFound(Exception):
@@ -82,6 +83,20 @@ class OrderService:
         with self.session():
             return to_customer(self._customer(customer_id))
 
+    def get_customer_by_order(self, order_id: UUID) -> Customer:
+        with self.session():
+            order = self._order(order_id)  # raises NotFound if missing
+            return to_customer(order.customer)  # the foreign key loads the customer
+
+    def increase_credit_limit(self, customer_id: UUID, amount: Decimal) -> Customer:
+        with self.session("IMMEDIATE"):
+            row = self._customer(customer_id)
+            row.total_credit_limit = (
+                Decimal(row.total_credit_limit) + amount
+            ).quantize(Decimal("0.01"))
+            row.save()
+            return to_customer(row)
+
     def delete_customer(self, customer_id: UUID) -> None:
         with self.session():
             self._customer(customer_id).delete_instance(recursive=True)
@@ -119,6 +134,7 @@ class OrderService:
 
     def release_blocked_order(self, order_id: UUID) -> Order:
         with self.session("IMMEDIATE"):
+            print("here")
             row = self._order(order_id)
             if row.status != OrderStatus.BLOCKED:
                 raise Conflict("Only blocked orders can be released")

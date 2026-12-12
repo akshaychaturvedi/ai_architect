@@ -1,8 +1,7 @@
 from uuid import UUID
 
-from peewee import SqliteDatabase
-
 from db_schema import CustomerTable, OrderItemTable, OrderTable
+from peewee import SqliteDatabase
 
 DBCONFIG = {"sql_db_name": "customer_s4.db"}
 TABLES = [CustomerTable, OrderTable, OrderItemTable]
@@ -14,7 +13,7 @@ class SQlStore:
         self._db = SqliteDatabase(
             self._config["sql_db_name"], pragmas={"foreign_keys": 1}
         )
-        self._db.bind(TABLES)
+        self._db.bind([CustomerTable, OrderTable, OrderItemTable])
 
     # --- Connection & Setup ---
 

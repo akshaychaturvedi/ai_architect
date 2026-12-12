@@ -3,8 +3,8 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from main import app, get_order_service
-from service import OrderService
+from Worksheets.w3_1_reAct.order_service import app, get_order_service
+from Worksheets.w3_1_reAct.service_handler import OrderService
 
 
 def test_credit_block_and_release(tmp_path):

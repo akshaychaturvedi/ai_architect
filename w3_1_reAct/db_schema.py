@@ -1,12 +1,13 @@
 from uuid import uuid4
+
 from peewee import (
     CharField,
-    IntegerField,
-    UUIDField,
-    Model,
-    ForeignKeyField,
     DateTimeField,
     DecimalField,
+    ForeignKeyField,
+    IntegerField,
+    Model,
+    UUIDField,
 )
 
 
@@ -17,7 +18,6 @@ class CustomerTable(Model):
     country = CharField(null=True)
     email = CharField(null=True)
     total_credit_limit = DecimalField(decimal_places=2)
-    current_credit_limit = DecimalField(decimal_places=2)
     created_at = DateTimeField()
 
     class Meta:
@@ -43,3 +43,5 @@ class OrderItemTable(Model):
 
     class Meta:
         table_name = "order_items"
+
+TABLES = [CustomerTable, OrderTable, OrderItemTable]

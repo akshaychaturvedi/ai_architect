@@ -1,12 +1,12 @@
 from functools import lru_cache
 from typing import Annotated
 from uuid import UUID
+from decimal import Decimal
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi import APIRouter, Body, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-
 from schema import CreditSummary, Customer, CustomerCreate, Order, OrderCreate
-from service import Conflict, NotFound, OrderService
+from service_handler import Conflict, NotFound, OrderService
 
 app = FastAPI(title="SAP Orders")
 router = APIRouter(prefix="/sap", tags=["Orders"])
@@ -70,6 +70,21 @@ def get_customer_credit_limit(
     customer_id: UUID, service: OrderServiceDep
 ) -> CreditSummary:
     return CreditSummary.model_validate(service.get_customer(customer_id).model_dump())
+
+
+@router.get("/customer_by_order/{order_id}")
+def get_customer_by_order(order_id: UUID, service: OrderServiceDep) -> UUID:
+    return service.get_customer_by_order(order_id=order_id).customer_id
+
+
+@router.post("/customers/{customer_id}/credit/increase")
+def increase_credit_limit(
+    customer_id: UUID,
+    amount: Annotated[Decimal, Body(embed=True, gt=0, max_digits=12, decimal_places=2)],
+    service: OrderServiceDep,
+) -> CreditSummary:
+    customer = service.increase_credit_limit(customer_id, amount)
+    return CreditSummary.model_validate(customer.model_dump())
 
 
 # ----------- Orders -----------
