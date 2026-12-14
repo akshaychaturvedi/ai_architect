@@ -1,0 +1,25 @@
+MCP is an open standard for connecting AI applications to external tools and data sources, with messages encoded as JSON-RPC 2.0. It has three roles:
+dev
+
+The host is the AI application, such as a chat app or coding assistant.
+The client is the component inside the host that talks to one server.
+The server is a program that exposes capabilities, either locally (over stdio) or remotely (over Streamable HTTP).
+
+Servers mainly offer three things:
+
+Tools are functions the model can call, each described by a name, a description and a JSON Schema for its inputs.
+Resources are data the app can read as context, such as files or database records.
+Prompts are reusable templates that a user can pick.
+
+A typical tool call works like this:
+
+The client asks the server what it offers (tools/list).
+The host passes those tool descriptions to the model.
+The model outputs a request to use one, and the client sends it as tools/call.
+The server runs it and returns the result, which goes back to the model to shape its answer.
+
+*****************************************************************************
+Execute mcp server - npx @modelcontextprotocol/inspector python mcp_server.py
+Inspector (client)  ⇄  mcp_server.py (server)
+      JSON-RPC messages over stdio
+*****************************************************************************
