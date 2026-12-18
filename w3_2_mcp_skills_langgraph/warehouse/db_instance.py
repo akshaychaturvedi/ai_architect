@@ -1,7 +1,7 @@
 from uuid import UUID
 
+from db_schema import Item, PurchaseOrder, Vendor
 from peewee import SqliteDatabase
-from db_schema import Item, Vendor, PurchaseOrder
 
 DBCONFIG = {"sql_db_name": "warehouse.db"}
 TABLES = [Item, Vendor, PurchaseOrder]
