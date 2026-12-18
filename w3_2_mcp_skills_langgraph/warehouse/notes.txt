@@ -1,0 +1,7 @@
+Build a MCP that has 3 tools - get_blocked_orders, check_credit (by order_id), and release_block (by order_id + reason)
+Have a DB service with it
+
+Build a skill to work on the order_id
+
+Build a langgraph state machine to execute steps(nodes)
+Define nodes, conditional edges with a state object passed along the graph
